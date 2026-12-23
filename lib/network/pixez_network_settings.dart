@@ -8,6 +8,7 @@ class PixezNetworkSettings {
   static const appApiHost = 'app-api.pixiv.net';
   static const oauthHost = 'oauth.secure.pixiv.net';
   static const accountHost = 'accounts.pixiv.net';
+  static const wwwHost = 'www.pixiv.net';
   static const imageHost = 'i.pximg.net';
   static const imageStaticHost = 's.pximg.net';
 
@@ -27,6 +28,7 @@ class PixezNetworkSettings {
             appApiHost: ['104.18.10.118', '104.18.11.118'],
             oauthHost: ['104.18.10.118', '104.18.11.118'],
             accountHost: ['104.18.10.118', '104.18.11.118'],
+            wwwHost: ['104.18.10.118', '104.18.11.118'],
           },
         ),
       );
@@ -58,6 +60,8 @@ class PixezNetworkSettings {
   static String? _compatibleIp(String host) {
     if (host == appApiHost) return Hoster.api();
     if (host == oauthHost) return Hoster.oauth();
+    if (host == accountHost) return Hoster.accounts();
+    if (host == wwwHost) return Hoster.www();
     if (host == imageHost) return Hoster.iPximgNet();
     if (host == imageStaticHost) return Hoster.sPximgNet();
     return null;

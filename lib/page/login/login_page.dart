@@ -19,9 +19,11 @@ import 'dart:io';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixez/custom_tab_plugin.dart';
+import 'package:pixez/er/hoster.dart';
 import 'package:pixez/er/leader.dart';
 import 'package:pixez/i18n.dart';
 import 'package:pixez/main.dart';
+import 'package:pixez/models/account.dart';
 import 'package:pixez/net/cealer_login_proxy.dart';
 import 'package:pixez/network/oauth_client.dart';
 import 'package:pixez/page/about/about_page.dart';
@@ -114,8 +116,10 @@ class _LoginPageState extends State<LoginPage> {
                             try {
                               String url =
                                   await OAuthClient.generateWebviewUrl();
-                              _launch(url);
-                            } catch (e) {}
+                              await _launch(url);
+                            } catch (e) {
+                              BotToast.showText(text: e.toString());
+                            }
                           },
                         ),
                         SizedBox(height: 4),
@@ -125,8 +129,10 @@ class _LoginPageState extends State<LoginPage> {
                               String url = await OAuthClient.generateWebviewUrl(
                                 create: true,
                               );
-                              _launch(url);
-                            } catch (e) {}
+                              await _launch(url);
+                            } catch (e) {
+                              BotToast.showText(text: e.toString());
+                            }
                           },
                           child: Text(I18n.of(context).dont_have_account),
                         ),
@@ -140,6 +146,13 @@ class _LoginPageState extends State<LoginPage> {
                           },
                           child: Text("Token"),
                         ),
+                        if (Platform.isAndroid) ...[
+                          SizedBox(height: 4),
+                          TextButton(
+                            onPressed: _showCealerRuleDialog,
+                            child: Text("直连规则 (伪造 SNI / IP)"),
+                          ),
+                        ],
                         SizedBox(height: 4),
                         TextButton(
                           child: Text(I18n.of(context).terms),
@@ -165,12 +178,151 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  Future<void> _showCealerRuleDialog() async {
+    final sniCtrl = TextEditingController(
+      text: Hoster.customFakeSni() ?? Hoster.defaultPixivSni(),
+    );
+    final pixivIpCtrl = TextEditingController(
+      text: Hoster.customPixivIp() ?? Hoster.defaultPixivIp(),
+    );
+    final pximgSniCtrl = TextEditingController(
+      text: Hoster.customPximgSni() ?? Hoster.defaultPximgSni(),
+    );
+    final pximgIpCtrl = TextEditingController(
+      text: Hoster.customPximgIp() ?? Hoster.defaultPximgIp(),
+    );
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('免翻直连规则 (Sheas Cealer)'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '留空伪造 SNI 时将自动使用 ECH 加密 SNI / 空 SNI 直连。'
+                '填写后将效仿 Sheas Cealer 发送伪造 SNI 并保留真实 Host。',
+                style: TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: sniCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Pixiv 伪造 SNI（可留空）',
+                  hintText: '例如：cloudflare-ech.com',
+                ),
+              ),
+              TextField(
+                controller: pixivIpCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Pixiv 直连 IP',
+                  hintText: '例如：104.18.10.118 或 210.140.139.155',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: pximgSniCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Pximg 伪造 SNI（可留空）',
+                ),
+              ),
+              TextField(
+                controller: pximgIpCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Pximg 直连 IP',
+                  hintText: '例如：210.140.139.133',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Hoster.clearCealerOverrides();
+              if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+              BotToast.showText(text: '已恢复默认直连规则');
+            },
+            child: const Text('恢复默认'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: Text(I18n.of(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () async {
+              await Hoster.saveCealerOverrides(
+                fakeSni: sniCtrl.text,
+                pixivIp: pixivIpCtrl.text,
+                pximgSni: pximgSniCtrl.text,
+                pximgIp: pximgIpCtrl.text,
+              );
+              if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+              BotToast.showText(text: '直连规则已保存');
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+    sniCtrl.dispose();
+    pixivIpCtrl.dispose();
+    pximgSniCtrl.dispose();
+    pximgIpCtrl.dispose();
+  }
+
+  Future<void> _completeDirectLogin(String callbackUrl) async {
+    final uri = Uri.parse(callbackUrl);
+    final code = uri.queryParameters['code'];
+    if (code == null || code.isEmpty) {
+      throw const FormatException('登录回调中缺少 code 参数');
+    }
+
+    BotToast.showText(text: '正在换取登录凭证...');
+    Map<String, dynamic> tokenJson;
+    try {
+      final response = await oAuthClient.code2Token(code);
+      tokenJson = response.data is Map<String, dynamic>
+          ? response.data as Map<String, dynamic>
+          : Map<String, dynamic>.from(response.data as Map);
+    } catch (_) {
+      tokenJson = await CealerLoginProxy.exchangeCodeFallback(code);
+    }
+
+    final accountResponse = Account.fromJson(tokenJson).response;
+    final user = accountResponse.user;
+    final accountProvider = AccountProvider();
+    await accountProvider.open();
+    final accountPersist = AccountPersist(
+      userId: user.id,
+      userImage: user.profileImageUrls.px170x170,
+      accessToken: accountResponse.accessToken,
+      refreshToken: accountResponse.refreshToken,
+      deviceToken: '',
+      passWord: 'no more',
+      name: user.name,
+      account: user.account,
+      mailAddress: user.mailAddress,
+      isPremium: user.isPremium ? 1 : 0,
+      xRestrict: user.xRestrict,
+      isMailAuthorized: user.isMailAuthorized ? 1 : 0,
+    );
+    await accountProvider.insert(accountPersist);
+    await accountStore.fetch();
+    BotToast.showText(text: 'Login Success');
+    if (mounted) {
+      await Leader.pushUntilHome(context);
+    }
+  }
+
   _launch(url) async {
     if (Platform.isIOS || Platform.isAndroid) {
       try {
         final callbackUrl = await CealerLoginProxy.openDirectAuthWebView(url);
         if (callbackUrl != null && callbackUrl.startsWith('pixiv://')) {
-          await launchUrlString(callbackUrl);
+          await _completeDirectLogin(callbackUrl);
         }
       } catch (e) {
         BotToast.showText(text: e.toString());
