@@ -29,6 +29,8 @@
 		CFFFA82D2C3B75ED00800F00 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CFFFA82C2C3B75ED00800F00 /* Assets.xcassets */; };
 		CFFFA8312C3B75ED00800F00 /* TinkerExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CFFFA8242C3B75EC00800F00 /* TinkerExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CFFFA8372C3B76A600800F00 /* AppWidgetDBManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF24B04C28CB42C600AE445E /* AppWidgetDBManager.swift */; };
+		E0BAC0012F00000100E00001 /* EoBackupEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0BAC0022F00000100E00002 /* EoBackupEngine.swift */; };
+		E0EAD0012F00000100E00003 /* EoReaderModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0EAD0022F00000100E00004 /* EoReaderModule.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -102,6 +104,8 @@
 		CFFFA82C2C3B75ED00800F00 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CFFFA82E2C3B75ED00800F00 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		CFFFA8382C3B80B100800F00 /* TinkerExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TinkerExtension.entitlements; sourceTree = "<group>"; };
+		E0BAC0022F00000100E00002 /* EoBackupEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EoBackupEngine.swift; sourceTree = "<group>"; };
+		E0EAD0022F00000100E00004 /* EoReaderModule.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EoReaderModule.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -192,6 +196,8 @@
 				CFB8EE8B28C4437500B8D74E /* AppWidgetDBManager.swift */,
 				7C2A716C2765CF9A00B6BA48 /* DocumentPlugin.swift */,
 				CF725E372ACE7C7600615536 /* DeepLinkPlugin.swift */,
+				E0BAC0022F00000100E00002 /* EoBackupEngine.swift */,
+				E0EAD0022F00000100E00004 /* EoReaderModule.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -372,6 +378,8 @@
 				7C2A716D2765CF9A00B6BA48 /* DocumentPlugin.swift in Sources */,
 				A70B475725D4D94200AE0717 /* CodeGen.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
+				E0BAC0012F00000100E00001 /* EoBackupEngine.swift in Sources */,
+				E0EAD0012F00000100E00003 /* EoReaderModule.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

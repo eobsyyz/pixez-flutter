@@ -41,25 +41,56 @@ import Network
                 return
             }
 
-            if call.method == "openEoReader",
-               let args = call.arguments as? [String: Any],
-               let port = args["port"] as? Int,
-               let targetURL = URL(string: "eoreader://pull?port=\(port)") {
-                var bgTask: UIBackgroundTaskIdentifier = .invalid
-                bgTask = UIApplication.shared.beginBackgroundTask {
-                    UIApplication.shared.endBackgroundTask(bgTask)
-                    bgTask = .invalid
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
-                    if bgTask != .invalid {
-                        UIApplication.shared.endBackgroundTask(bgTask)
-                        bgTask = .invalid
+            if call.method == "openEmbeddedEoReader" {
+                let args = call.arguments as? [String: Any]
+                let openBackup = (args?["openBackupImport"] as? Bool) ?? false
+                DispatchQueue.main.async {
+                    guard let presenter = self?.visibleViewController() else {
+                        result(false)
+                        return
                     }
+                    EoReaderBridge.present(from: presenter, openBackupImport: openBackup)
+                    result(true)
+                }
+                return
+            }
+
+            if call.method == "importEoVaultFiles",
+               let args = call.arguments as? [String: Any],
+               let paths = args["paths"] as? [String] {
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let outcome = EoReaderBridge.importEoVaultFiles(paths: paths)
+                    DispatchQueue.main.async {
+                        result([
+                            "imported": outcome.imported,
+                            "failed": outcome.failed,
+                        ])
+                    }
+                }
+                return
+            }
+
+            if call.method == "openEoReader" {
+                let args = call.arguments as? [String: Any]
+                if let paths = args?["paths"] as? [String], !paths.isEmpty {
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        let outcome = EoReaderBridge.importEoVaultFiles(paths: paths)
+                        DispatchQueue.main.async {
+                            if let presenter = self?.visibleViewController() {
+                                EoReaderBridge.present(from: presenter)
+                            }
+                            result(!outcome.imported.isEmpty)
+                        }
+                    }
+                    return
                 }
                 DispatchQueue.main.async {
-                    UIApplication.shared.open(targetURL, options: [:]) { ok in
-                        result(ok)
+                    guard let presenter = self?.visibleViewController() else {
+                        result(false)
+                        return
                     }
+                    EoReaderBridge.present(from: presenter)
+                    result(true)
                 }
                 return
             }

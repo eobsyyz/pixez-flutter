@@ -94,6 +94,9 @@ class DeepLinkPlugin : NSObject, FlutterPlugin, FlutterStreamHandler, FlutterSce
         guard let link = link else {
             return false
         }
+        if let url = URL(string: link), EoReaderBridge.handleIncomingURL(url) {
+            return true
+        }
         latestLink = link
         if setInitialIfNeeded, initialLink == nil {
             initialLink = link

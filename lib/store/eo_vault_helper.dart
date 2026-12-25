@@ -110,8 +110,40 @@ class EoVaultHelper {
     return files;
   }
 
+  static Future<void> openEmbeddedEoReader({
+    bool openBackupImport = false,
+  }) async {
+    if (!Platform.isIOS) return;
+    const channel = MethodChannel('pixez/ios_share');
+    await channel.invokeMethod('openEmbeddedEoReader', {
+      'openBackupImport': openBackupImport,
+    });
+  }
+
   static Future<void> sendFilesDirectly(List<File> files) async {
     if (files.isEmpty) return;
+    const channel = MethodChannel('pixez/ios_share');
+
+    if (Platform.isIOS) {
+      // 整合版 iOS：直接从本地文件路径无损写入内置 PrivateVault，不经过本地 HTTP 也不跳转外部 App
+      final paths = files.map((f) => f.path).toList();
+      final res = await channel.invokeMapMethod<String, dynamic>(
+        'importEoVaultFiles',
+        {'paths': paths},
+      );
+      final importedPaths = (res?['imported'] as List?)
+              ?.map((e) => e.toString())
+              .toSet() ??
+          <String>{};
+      for (final f in files) {
+        if (importedPaths.contains(f.path) && await f.exists()) {
+          await f.delete();
+        }
+      }
+      await refreshPendingCount();
+      return;
+    }
+
     List batch = [];
     for (var f in files) {
       try {
@@ -147,7 +179,6 @@ class EoVaultHelper {
       server.close(force: true);
     });
 
-    const channel = MethodChannel('pixez/ios_share');
     await channel.invokeMethod('openEoReader', {'port': port});
   }
 }
@@ -177,8 +208,18 @@ class _EoQueuePageState extends State<EoQueuePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("待传至 Eo阅读器 (${_files.length})"),
+        title: Text(
+          Platform.isIOS
+              ? "待导入内置 Eo (${_files.length})"
+              : "待传至 Eo阅读器 (${_files.length})",
+        ),
         actions: [
+          if (Platform.isIOS)
+            IconButton(
+              tooltip: "打开 Eo阅读器",
+              icon: Icon(Icons.menu_book),
+              onPressed: () => EoVaultHelper.openEmbeddedEoReader(),
+            ),
           if (_files.isNotEmpty)
             TextButton.icon(
               onPressed: _sending
@@ -186,17 +227,37 @@ class _EoQueuePageState extends State<EoQueuePage> {
                   : () async {
                       setState(() => _sending = true);
                       await EoVaultHelper.sendFilesDirectly(_files);
-                      await Future.delayed(Duration(seconds: 2));
+                      if (!Platform.isIOS) {
+                        await Future.delayed(Duration(seconds: 2));
+                      }
                       await _load();
                       if (mounted) setState(() => _sending = false);
+                      if (Platform.isIOS && mounted && _files.isEmpty) {
+                        await EoVaultHelper.openEmbeddedEoReader();
+                      }
                     },
               icon: Icon(Icons.send),
-              label: Text("全部直传"),
+              label: Text(Platform.isIOS ? "导入并打开" : "全部直传"),
             ),
         ],
       ),
       body: _files.isEmpty
-          ? Center(child: Text("暂无待发送的漫画或插画"))
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text("暂无待发送的漫画或插画"),
+                  if (Platform.isIOS) ...[
+                    SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () => EoVaultHelper.openEmbeddedEoReader(),
+                      icon: Icon(Icons.menu_book),
+                      label: Text("打开内置 Eo阅读器"),
+                    ),
+                  ],
+                ],
+              ),
+            )
           : ListView.builder(
               itemCount: _files.length,
               itemBuilder: (_, idx) {
@@ -214,7 +275,9 @@ class _EoQueuePageState extends State<EoQueuePage> {
                         icon: Icon(Icons.send, color: Colors.blue),
                         onPressed: () async {
                           await EoVaultHelper.sendFilesDirectly([f]);
-                          await Future.delayed(Duration(seconds: 2));
+                          if (!Platform.isIOS) {
+                            await Future.delayed(Duration(seconds: 2));
+                          }
                           await _load();
                         },
                       ),

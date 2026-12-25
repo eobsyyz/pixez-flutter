@@ -43,6 +43,7 @@ import 'package:pixez/page/novel/novel_rail.dart';
 import 'package:pixez/page/shield/shield_page.dart';
 import 'package:pixez/page/task/job_page.dart';
 import 'package:pixez/page/theme/theme_page.dart';
+import 'package:pixez/store/eo_vault_helper.dart';
 
 class SettingPage extends StatefulWidget {
   const SettingPage({Key? key}) : super(key: key);
@@ -246,6 +247,22 @@ class _SettingPageState extends State<SettingPage> {
                       title: Text(I18n.of(context).app_data),
                       leading: Icon(Icons.folder_open_rounded),
                     ),
+                    if (Platform.isIOS) ...[
+                      ListTile(
+                        leading: Icon(Icons.menu_book_rounded),
+                        title: Text('Eo阅读器（内置私密库）'),
+                        subtitle: Text('漫画 / 插画 / 视频 / 离线日漫翻译'),
+                        onTap: () => EoVaultHelper.openEmbeddedEoReader(),
+                      ),
+                      ListTile(
+                        leading: Icon(Icons.enhanced_encryption_rounded),
+                        title: Text('Eo 加密备份 / 恢复（无损）'),
+                        subtitle: Text('导出或导入旧版 Eo阅读器 .eobak 备份'),
+                        onTap: () => EoVaultHelper.openEmbeddedEoReader(
+                          openBackupImport: true,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 Divider(),
